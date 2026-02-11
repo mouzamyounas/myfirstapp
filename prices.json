@@ -1,0 +1,52 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "Sodium Chloride (NaCl)",
+      "pricePerKg": 850,
+      "category": "Industrial Chemicals"
+    },
+    {
+      "id": 2,
+      "name": "Potassium Hydroxide (KOH)",
+      "pricePerKg": 2500,
+      "category": "Industrial Chemicals"
+    },
+    {
+      "id": 3,
+      "name": "Sulfuric Acid (H2SO4)",
+      "pricePerKg": 3200,
+      "category": "Strong Acids"
+    },
+    {
+      "id": 4,
+      "name": "Calcium Carbonate (CaCO3)",
+      "pricePerKg": 1200,
+      "category": "Salts"
+    },
+    {
+      "id": 5,
+      "name": "Nitric Acid (HNO3)",
+      "pricePerKg": 4500,
+      "category": "Strong Acids"
+    },
+    {
+      "id": 6,
+      "name": "Sodium Hydroxide (NaOH)",
+      "pricePerKg": 2200,
+      "category": "Industrial Chemicals"
+    },
+    {
+      "id": 7,
+      "name": "Hydrochloric Acid (HCl)",
+      "pricePerKg": 2800,
+      "category": "Strong Acids"
+    },
+    {
+      "id": 8,
+      "name": "Magnesium Sulfate (MgSO4)",
+      "pricePerKg": 1800,
+      "category": "Salts"
+    }
+  ]
+}

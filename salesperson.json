@@ -1,0 +1,28 @@
+{
+  "salespersons": [
+    {
+      "id": 1,
+      "name": "Ahmed Khan"
+    },
+    {
+      "id": 2,
+      "name": "Fatima Ali"
+    },
+    {
+      "id": 3,
+      "name": "Muhammad Hassan"
+    },
+    {
+      "id": 4,
+      "name": "Ayesha Malik"
+    },
+    {
+      "id": 5,
+      "name": "Rizwan Ahmed"
+    },
+    {
+      "id": 6,
+      "name": "Saira Khan"
+    }
+  ]
+}

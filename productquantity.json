@@ -1,0 +1,44 @@
+{
+  "inventory": [
+    {
+      "id": 1,
+      "name": "Sodium Chloride (NaCl)",
+      "quantity": 500
+    },
+    {
+      "id": 2,
+      "name": "Potassium Hydroxide (KOH)",
+      "quantity": 300
+    },
+    {
+      "id": 3,
+      "name": "Sulfuric Acid (H2SO4)",
+      "quantity": 200
+    },
+    {
+      "id": 4,
+      "name": "Calcium Carbonate (CaCO3)",
+      "quantity": 450
+    },
+    {
+      "id": 5,
+      "name": "Nitric Acid (HNO3)",
+      "quantity": 150
+    },
+    {
+      "id": 6,
+      "name": "Sodium Hydroxide (NaOH)",
+      "quantity": 350
+    },
+    {
+      "id": 7,
+      "name": "Hydrochloric Acid (HCl)",
+      "quantity": 280
+    },
+    {
+      "id": 8,
+      "name": "Magnesium Sulfate (MgSO4)",
+      "quantity": 400
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "users": [
+    {
+      "identifier": "03001234567",
+      "name": "Demo User",
+      "password": "demo123",
+      "email": "demo@example.com",
+      "deliveryAddress": "123 Main Street, Sialkot"
+    }
+  ]
+}
