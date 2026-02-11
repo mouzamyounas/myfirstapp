@@ -5,10 +5,12 @@ import random
 import string
 from datetime import datetime
 import pandas as pd
+from io import BytesIO
+import csv
 
 # Page Configuration
 st.set_page_config(
-    page_title="JJ Chemicals - Customer Portal",
+    page_title="JJ Chemicals - Portal",
     page_icon="🧪",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -160,6 +162,14 @@ def save_users(users):
     """Save users to database"""
     save_json_file('users.json', {'users': users})
 
+def load_admins():
+    """Load admin database"""
+    return load_json_file('admins.json').get('admins', [])
+
+def save_admins(admins):
+    """Save admins to database"""
+    save_json_file('admins.json', {'admins': admins})
+
 def save_inventory(inventory):
     """Save inventory back to file"""
     save_json_file('productquantity.json', {'inventory': inventory})
@@ -171,7 +181,7 @@ def generate_otp():
     return ''.join(random.choices(string.digits, k=4))
 
 def authenticate_user():
-    """Handle authentication flow"""
+    """Handle authentication flow for both admin and customer"""
     st.markdown("""
         <div class="header-container">
             <div class="company-name">🧪 JJ CHEMICALS</div>
@@ -187,12 +197,53 @@ def authenticate_user():
     col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
-        st.markdown("## 🔐 Customer Login Portal")
+        # Tab selection: Login Type
+        login_type = st.radio("Select Login Type", ["👤 Customer", "👨‍💼 Admin"], horizontal=True)
         
-        # Step 1: Enter Mobile or Email
-        if 'auth_step' not in st.session_state:
-            st.session_state.auth_step = 'identifier'
+        st.markdown("---")
         
+        if login_type == "👤 Customer":
+            authenticate_customer()
+        else:
+            authenticate_admin()
+
+def authenticate_admin():
+    """Admin authentication"""
+    st.markdown("## 👨‍💼 Admin Login")
+    
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+    
+    with col2:
+        admin_id = st.text_input("Admin ID", placeholder="e.g., 03216100480")
+        password = st.text_input("Password", type="password", placeholder="Enter admin password")
+        
+        if st.button("🔓 Admin Login", use_container_width=True):
+            admins = load_admins()
+            admin = next((a for a in admins if a['id'] == admin_id and a['password'] == password), None)
+            
+            if admin and admin['status'] == 'active':
+                st.session_state.logged_in = True
+                st.session_state.user_type = 'admin'
+                st.session_state.admin_name = admin['name']
+                st.session_state.admin_id = admin['id']
+                st.success(f"✅ Welcome Admin: {admin['name']}")
+                st.rerun()
+            else:
+                st.error("❌ Invalid Admin credentials or account inactive")
+        
+        st.info("Demo Admin\nID: 03216100480\nPassword: abidali")
+
+def authenticate_customer():
+    """Customer authentication"""
+    st.markdown("## 🔐 Customer Login Portal")
+    
+    # Step 1: Enter Mobile or Email
+    if 'auth_step' not in st.session_state:
+        st.session_state.auth_step = 'identifier'
+    
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+    
+    with col2:
         if st.session_state.auth_step == 'identifier':
             st.info("📱 Enter your Mobile Number or Email to continue")
             identifier = st.text_input(
@@ -250,6 +301,7 @@ def authenticate_user():
                 if st.button("🔓 Login", use_container_width=True):
                     if password == user_data['password']:
                         st.session_state.logged_in = True
+                        st.session_state.user_type = 'customer'
                         st.session_state.user_name = user_data['name']
                         st.session_state.user_data = user_data
                         st.success(f"✅ Welcome back, {user_data['name']}!")
@@ -284,6 +336,7 @@ def authenticate_user():
                         save_users(users)
                         
                         st.session_state.logged_in = True
+                        st.session_state.user_type = 'customer'
                         st.session_state.user_name = name
                         st.session_state.user_data = new_user
                         st.success("✅ Account created successfully!")
@@ -334,17 +387,23 @@ def main():
     if 'logged_in' not in st.session_state:
         st.session_state.logged_in = False
     
+    if 'user_type' not in st.session_state:
+        st.session_state.user_type = None
+    
     if 'cart' not in st.session_state:
         st.session_state.cart = []
     
     if not st.session_state.logged_in:
         authenticate_user()
     else:
-        # Main application
-        show_main_app()
+        # Route based on user type
+        if st.session_state.user_type == 'admin':
+            show_admin_dashboard()
+        else:
+            show_customer_app()
 
-def show_main_app():
-    """Display main application after login"""
+def show_customer_app():
+    """Display customer application after login"""
     
     # Header
     st.markdown(f"""
@@ -353,7 +412,7 @@ def show_main_app():
             <div class="company-info">
                 📍 Haji Pura, Sialkot | 📞 03216100480<br>
                 Welcome, <strong>{st.session_state.user_name}</strong> | 
-                <small style="cursor: pointer;" onclick="location.reload()">Logout</small>
+                <small style="cursor: pointer;">Logout</small>
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -365,7 +424,9 @@ def show_main_app():
         
         if st.button("🚪 Logout", use_container_width=True):
             st.session_state.logged_in = False
+            st.session_state.user_type = None
             st.session_state.cart = []
+            st.session_state.auth_step = 'identifier'
             st.rerun()
     
     # Page routing
@@ -377,6 +438,394 @@ def show_main_app():
         show_checkout_page()
     elif page == "📄 My Orders":
         show_orders_page()
+
+def show_admin_dashboard():
+    """Display admin dashboard"""
+    
+    # Header
+    st.markdown(f"""
+        <div class="header-container" style="background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%);">
+            <div class="company-name">👨‍💼 ADMIN DASHBOARD</div>
+            <div class="company-info">
+                🧪 JJ CHEMICALS<br>
+                Admin: <strong>{st.session_state.admin_name}</strong> (ID: {st.session_state.admin_id})
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+    
+    # Sidebar
+    with st.sidebar:
+        st.markdown("## 🎛️ Admin Menu")
+        admin_page = st.radio(
+            "Select Option",
+            [
+                "📊 Dashboard",
+                "👥 Create Admin ID",
+                "📦 Product Management",
+                "💰 Pricing",
+                "📦 Inventory",
+                "📄 Order Reports",
+                "🛒 Customer Orders"
+            ]
+        )
+        
+        if st.button("🚪 Logout", use_container_width=True):
+            st.session_state.logged_in = False
+            st.session_state.user_type = None
+            st.session_state.auth_step = 'identifier'
+            st.rerun()
+    
+    # Page routing
+    if admin_page == "📊 Dashboard":
+        show_admin_dashboard_page()
+    elif admin_page == "👥 Create Admin ID":
+        create_admin_id_page()
+    elif admin_page == "📦 Product Management":
+        manage_products_page()
+    elif admin_page == "💰 Pricing":
+        manage_pricing_page()
+    elif admin_page == "📦 Inventory":
+        manage_inventory_page()
+    elif admin_page == "📄 Order Reports":
+        order_reports_page()
+    elif admin_page == "🛒 Customer Orders":
+        admin_customer_orders_page()
+
+# ==================== ADMIN FUNCTIONS ====================
+
+def show_admin_dashboard_page():
+    """Admin dashboard overview"""
+    st.markdown("## 📊 Dashboard Overview")
+    
+    prices = load_prices()
+    inventory = load_inventory()
+    users = load_users()
+    admins = load_admins()
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric("Total Products", len(prices))
+    
+    with col2:
+        st.metric("Total Admins", len(admins))
+    
+    with col3:
+        st.metric("Total Customers", len(users))
+    
+    with col4:
+        total_inventory = sum(inv['quantity'] for inv in inventory)
+        st.metric("Total Stock (KG)", f"{total_inventory:.1f}")
+    
+    st.markdown("---")
+    st.markdown("### 📦 Inventory Status")
+    
+    inventory_df = pd.DataFrame([{'Product': inv['name'], 'Quantity (KG)': inv['quantity']} for inv in inventory])
+    st.dataframe(inventory_df, use_container_width=True)
+
+def create_admin_id_page():
+    """Create new admin ID page"""
+    st.markdown("## 👥 Create New Admin ID")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        new_admin_id = st.text_input("Admin ID", placeholder="e.g., 03001234567")
+    
+    with col2:
+        new_admin_name = st.text_input("Admin Name", placeholder="Enter name")
+    
+    col3, col4 = st.columns(2)
+    
+    with col3:
+        new_admin_password = st.text_input("Password", type="password", placeholder="Enter password")
+    
+    with col4:
+        confirm_password = st.text_input("Confirm Password", type="password", placeholder="Confirm password")
+    
+    if st.button("✅ Create Admin ID", use_container_width=True, type="primary"):
+        if not new_admin_id or not new_admin_name or not new_admin_password:
+            st.error("All fields are required")
+        elif new_admin_password != confirm_password:
+            st.error("Passwords don't match")
+        elif len(new_admin_password) < 4:
+            st.error("Password must be at least 4 characters")
+        else:
+            admins = load_admins()
+            
+            # Check if admin ID already exists
+            if any(a['id'] == new_admin_id for a in admins):
+                st.error("Admin ID already exists")
+            else:
+                new_admin = {
+                    'id': new_admin_id,
+                    'password': new_admin_password,
+                    'name': new_admin_name,
+                    'createdDate': datetime.now().strftime('%Y-%m-%d'),
+                    'status': 'active'
+                }
+                admins.append(new_admin)
+                save_admins(admins)
+                
+                st.success(f"✅ Admin ID created successfully!")
+                st.markdown(f"""
+                    **Admin Details:**
+                    - ID: {new_admin_id}
+                    - Name: {new_admin_name}
+                    - Created: {datetime.now().strftime('%Y-%m-%d')}
+                """)
+
+def manage_products_page():
+    """Manage products"""
+    st.markdown("## 📦 Product Management")
+    
+    prices = load_prices()
+    
+    st.markdown("### 📋 Current Products")
+    
+    products_df = pd.DataFrame(prices)
+    st.dataframe(products_df, use_container_width=True)
+    
+    st.markdown("### ➕ Add New Product")
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        product_name = st.text_input("Product Name")
+    
+    with col2:
+        product_category = st.text_input("Category")
+    
+    with col3:
+        product_price = st.number_input("Price per KG (PKR)", min_value=0, step=100)
+    
+    if st.button("➕ Add Product", use_container_width=True, type="primary"):
+        if not product_name or not product_category:
+            st.error("Product name and category are required")
+        elif product_price <= 0:
+            st.error("Price must be greater than 0")
+        else:
+            new_id = max([p['id'] for p in prices], default=0) + 1
+            new_product = {
+                'id': new_id,
+                'name': product_name,
+                'pricePerKg': product_price,
+                'category': product_category
+            }
+            prices.append(new_product)
+            save_json_file('prices.json', {'products': prices})
+            
+            # Also add to inventory
+            inventory = load_inventory()
+            inventory.append({'id': new_id, 'name': product_name, 'quantity': 0})
+            save_inventory(inventory)
+            
+            st.success(f"✅ Product '{product_name}' added successfully!")
+            st.rerun()
+
+def manage_pricing_page():
+    """Manage product prices"""
+    st.markdown("## 💰 Price Management")
+    
+    prices = load_prices()
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 📋 Current Prices")
+        for product in prices:
+            st.markdown(f"**{product['name']}**: PKR {product['pricePerKg']}/KG")
+    
+    with col2:
+        st.markdown("### ✏️ Update Price")
+        
+        product_options = {p['name']: p['id'] for p in prices}
+        selected_product_name = st.selectbox("Select Product", list(product_options.keys()))
+        selected_product_id = product_options[selected_product_name]
+        
+        current_product = next((p for p in prices if p['id'] == selected_product_id), None)
+        current_price = current_product['pricePerKg'] if current_product else 0
+        
+        new_price = st.number_input(
+            f"New Price for {selected_product_name}",
+            min_value=0,
+            value=current_price,
+            step=100
+        )
+        
+        if st.button("💾 Update Price", use_container_width=True, type="primary"):
+            if new_price > 0:
+                for product in prices:
+                    if product['id'] == selected_product_id:
+                        product['pricePerKg'] = new_price
+                
+                save_json_file('prices.json', {'products': prices})
+                st.success(f"✅ Price updated for '{selected_product_name}'!")
+                st.rerun()
+            else:
+                st.error("Price must be greater than 0")
+
+def manage_inventory_page():
+    """Manage inventory"""
+    st.markdown("## 📦 Inventory Management")
+    
+    inventory = load_inventory()
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 📊 Current Stock")
+        
+        inventory_df = pd.DataFrame(inventory)
+        st.dataframe(inventory_df, use_container_width=True)
+    
+    with col2:
+        st.markdown("### ➕ Update Stock")
+        
+        product_options = {inv['name']: inv['id'] for inv in inventory}
+        selected_product_name = st.selectbox("Select Product", list(product_options.keys()))
+        selected_product_id = product_options[selected_product_name]
+        
+        current_inv = next((inv for inv in inventory if inv['id'] == selected_product_id), None)
+        current_qty = current_inv['quantity'] if current_inv else 0
+        
+        action = st.radio("Action", ["Add Stock", "Set Quantity"])
+        
+        qty = st.number_input(
+            "Quantity (KG)",
+            min_value=0,
+            step=10
+        )
+        
+        if st.button("💾 Update Stock", use_container_width=True, type="primary"):
+            for inv in inventory:
+                if inv['id'] == selected_product_id:
+                    if action == "Add Stock":
+                        inv['quantity'] += qty
+                    else:
+                        inv['quantity'] = qty
+            
+            save_inventory(inventory)
+            st.success(f"✅ Stock updated for '{selected_product_name}'!")
+            st.rerun()
+
+def order_reports_page():
+    """Daily order reports"""
+    st.markdown("## 📄 Order Reports")
+    
+    if 'orders' not in st.session_state or not st.session_state.orders:
+        st.info("No orders have been placed yet")
+        return
+    
+    orders = st.session_state.orders
+    
+    st.markdown(f"### 📊 Total Orders: {len(orders)}")
+    
+    total_amount = sum(order['total'] for order in orders)
+    st.metric("Total Revenue", f"PKR {total_amount:.2f}")
+    
+    st.markdown("---")
+    st.markdown("### 📋 Order Details")
+    
+    # Create detailed report
+    report_data = []
+    for order in orders:
+        report_data.append({
+            'Order ID': order['order_id'],
+            'Customer': order['customer'],
+            'Date': order['date'],
+            'Total Items': len(order['items']),
+            'Total Amount': f"PKR {order['total']:.2f}",
+            'Salesperson': order['salesperson'],
+            'Delivery': order['delivery_option'],
+            'Payment': order['payment_method']
+        })
+    
+    report_df = pd.DataFrame(report_data)
+    st.dataframe(report_df, use_container_width=True)
+    
+    # Download CSV
+    csv_buffer = BytesIO()
+    report_df.to_csv(csv_buffer, index=False)
+    csv_buffer.seek(0)
+    
+    st.download_button(
+        label="📥 Download Report as CSV",
+        data=csv_buffer.getvalue(),
+        file_name=f"order_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+        mime="text/csv"
+    )
+
+def admin_customer_orders_page():
+    """Admin can place customer orders"""
+    st.markdown("## 🛒 Place Customer Order (Admin Access)")
+    
+    st.info("As admin, you can place orders for customers")
+    
+    # Select customer
+    users = load_users()
+    customer_options = [f"{u['name']} ({u['identifier']})" for u in users]
+    
+    if customer_options:
+        selected_customer_str = st.selectbox("Select Customer", customer_options)
+        customer_name = selected_customer_str.split(' (')[0]
+        customer = next((u for u in users if u['name'] == customer_name), None)
+    else:
+        st.warning("No customers available. Register customers first.")
+        customer = None
+    
+    if customer:
+        # Initialize temp cart
+        if 'admin_order_cart' not in st.session_state:
+            st.session_state.admin_order_cart = []
+        
+        # Product selection
+        st.markdown("### 📦 Add Products to Order")
+        
+        prices = load_prices()
+        inventory = load_inventory()
+        
+        cols = st.columns(2)
+        
+        for idx, product in enumerate(prices):
+            stock = next((inv['quantity'] for inv in inventory if inv['id'] == product['id']), 0)
+            status = "✅ Available" if stock > 0 else "❌ Out of Stock"
+            
+            with cols[idx % 2]:
+                st.markdown(f"""
+                    <div class="product-card">
+                        <h4>{product['name']}</h4>
+                        <p><strong>Price:</strong> PKR {product['pricePerKg']}/KG</p>
+                        <p><strong>Stock:</strong> {stock} KG {status}</p>
+                    </div>
+                """, unsafe_allow_html=True)
+                
+                if stock > 0:
+                    weight = st.number_input(
+                        f"Weight (KG) - {product['name']}",
+                        min_value=0.0,
+                        step=0.1,
+                        key=f"admin_weight_{product['id']}"
+                    )
+                    
+                    if st.button(f"Add to Order", key=f"admin_add_{product['id']}", use_container_width=True):
+                        if weight > 0:
+                            weight_grams = weight * 1000
+                            price = (weight_grams / 1000) * product['pricePerKg']
+                            
+                            existing = next((item for item in st.session_state.admin_order_cart if item['product_id'] == product['id']), None)
+                            if existing:
+                                existing['weight'] += weight_grams
+                                existing['subtotal'] = (existing['weight'] / 1000) * product['pricePerKg']
+                            else:
+                                st.session_state.admin_order_cart.append({
+                                    'product_id': product['id'],
+                                    'product_name': product['name'],
+                                    'weight': weight_grams,
+                                    'price_per_kg': product['pricePerKg'],
+                                    'subtotal': price
+                                })
+                            st.success(f"Added to order!")
 
 def show_order_page():
     """Display order management page"""
